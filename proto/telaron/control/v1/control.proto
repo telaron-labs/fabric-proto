@@ -73,6 +73,11 @@ message ConnectRequest {
     Heartbeat heartbeat = 3;
     ConfigAck config_ack = 4;
     CommandResult command_result = 5;
+    // Pre-shared-key exchange frames, relayed to the other gateway on the
+    // link. See PskOffer.
+    PskOffer psk_offer = 6;
+    PskAnswer psk_answer = 7;
+    PskConfirm psk_confirm = 8;
   }
 }
 
@@ -82,6 +87,11 @@ message ConnectResponse {
     HelloAck hello_ack = 1;
     ConfigPush config_push = 2;
     Command command = 3;
+    // A pre-shared-key exchange frame relayed from the other gateway on the
+    // link, byte for byte as that gateway sent it.
+    PskOffer psk_offer = 4;
+    PskAnswer psk_answer = 5;
+    PskConfirm psk_confirm = 6;
   }
 }
 
@@ -245,4 +255,73 @@ enum CommandType {
   COMMAND_TYPE_DRAIN = 2;
   COMMAND_TYPE_REKEY = 3;
   COMMAND_TYPE_DECOMMISSION = 4;
+}
+
+// Pre-shared-key exchange (ADR-030 decision 4). For each epoch of each
+// WireGuard link, the two gateways agree a pre-shared key with ML-KEM-1024:
+//
+//  1. The responder sends PskOffer up its stream.
+//  2. The platform relays it to the initiator.
+//  3. The initiator sends PskAnswer up; the platform relays it to the
+//     responder.
+//  4. The responder sends PskConfirm up once it has installed the key; the
+//     platform relays it to the initiator, which installs it.
+//
+// The platform only relays. It forwards each frame unchanged to the other
+// gateway on the link, stores nothing, and never holds a key: an
+// encapsulation key and a ciphertext are what ML-KEM is designed to expose.
+// A frame whose sender is not one of the two gateways named by its link is
+// refused. If the other gateway is not connected the frame is dropped and
+// the sender retries; the platform does not queue.
+//
+// The same frames travel in both directions, so a receiver sees exactly what
+// the sender sent. Neither the frame nor the stream says who sent it; the
+// link does, because a gateway knows which end of the link it is.
+
+// LinkKind says which kind of WireGuard link a LinkRef names.
+enum LinkKind {
+  LINK_KIND_UNSPECIFIED = 0;
+  // A cross-cluster fabric tunnel between two gateways.
+  LINK_KIND_FABRIC = 1;
+  // An intra-cluster flow-steering mesh link between two gateways.
+  LINK_KIND_MESH = 2;
+}
+
+// LinkRef names one link between exactly two gateways. Both ends build the
+// same LinkRef from state they already hold, so it is also the link ID both
+// sides bind into the pre-shared key derivation.
+message LinkRef {
+  LinkKind kind = 1;
+  // The gateway with the lexicographically smaller gateway ID.
+  string initiator_gateway_id = 2;
+  // The gateway with the lexicographically greater gateway ID. It makes the
+  // offer and the confirmation.
+  string responder_gateway_id = 3;
+  // Distinguishes parallel fabric tunnels between the same two gateways
+  // (the config document's bundle_index). Zero for mesh links.
+  uint32 bundle_index = 4;
+}
+
+// PskOffer carries the responder's ML-KEM-1024 encapsulation key.
+message PskOffer {
+  LinkRef link = 1;
+  // Key-exchange epoch; a new one starts at least hourly and on restart.
+  uint64 epoch = 2;
+  // ML-KEM-1024 encapsulation key, 1568 bytes.
+  bytes encapsulation_key = 3;
+}
+
+// PskAnswer carries the initiator's ML-KEM-1024 ciphertext.
+message PskAnswer {
+  LinkRef link = 1;
+  uint64 epoch = 2;
+  // ML-KEM-1024 ciphertext, 1568 bytes.
+  bytes ciphertext = 3;
+}
+
+// PskConfirm tells the initiator the responder has installed the key for the
+// epoch, so the initiator may install it too.
+message PskConfirm {
+  LinkRef link = 1;
+  uint64 epoch = 2;
 }

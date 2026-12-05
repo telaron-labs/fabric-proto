@@ -413,6 +413,58 @@ func (CommandType) EnumDescriptor() ([]byte, []int) {
 	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{6}
 }
 
+// LinkKind says which kind of WireGuard link a LinkRef names.
+type LinkKind int32
+
+const (
+	LinkKind_LINK_KIND_UNSPECIFIED LinkKind = 0
+	// A cross-cluster fabric tunnel between two gateways.
+	LinkKind_LINK_KIND_FABRIC LinkKind = 1
+	// An intra-cluster flow-steering mesh link between two gateways.
+	LinkKind_LINK_KIND_MESH LinkKind = 2
+)
+
+// Enum value maps for LinkKind.
+var (
+	LinkKind_name = map[int32]string{
+		0: "LINK_KIND_UNSPECIFIED",
+		1: "LINK_KIND_FABRIC",
+		2: "LINK_KIND_MESH",
+	}
+	LinkKind_value = map[string]int32{
+		"LINK_KIND_UNSPECIFIED": 0,
+		"LINK_KIND_FABRIC":      1,
+		"LINK_KIND_MESH":        2,
+	}
+)
+
+func (x LinkKind) Enum() *LinkKind {
+	p := new(LinkKind)
+	*p = x
+	return p
+}
+
+func (x LinkKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LinkKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_telaron_control_v1_control_proto_enumTypes[7].Descriptor()
+}
+
+func (LinkKind) Type() protoreflect.EnumType {
+	return &file_telaron_control_v1_control_proto_enumTypes[7]
+}
+
+func (x LinkKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LinkKind.Descriptor instead.
+func (LinkKind) EnumDescriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{7}
+}
+
 type RenewRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// PKCS#10 CSR, PEM. Only the public key is trusted; the subject is taken
@@ -698,6 +750,9 @@ type ConnectRequest struct {
 	//	*ConnectRequest_Heartbeat
 	//	*ConnectRequest_ConfigAck
 	//	*ConnectRequest_CommandResult
+	//	*ConnectRequest_PskOffer
+	//	*ConnectRequest_PskAnswer
+	//	*ConnectRequest_PskConfirm
 	Payload       isConnectRequest_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -783,6 +838,33 @@ func (x *ConnectRequest) GetCommandResult() *CommandResult {
 	return nil
 }
 
+func (x *ConnectRequest) GetPskOffer() *PskOffer {
+	if x != nil {
+		if x, ok := x.Payload.(*ConnectRequest_PskOffer); ok {
+			return x.PskOffer
+		}
+	}
+	return nil
+}
+
+func (x *ConnectRequest) GetPskAnswer() *PskAnswer {
+	if x != nil {
+		if x, ok := x.Payload.(*ConnectRequest_PskAnswer); ok {
+			return x.PskAnswer
+		}
+	}
+	return nil
+}
+
+func (x *ConnectRequest) GetPskConfirm() *PskConfirm {
+	if x != nil {
+		if x, ok := x.Payload.(*ConnectRequest_PskConfirm); ok {
+			return x.PskConfirm
+		}
+	}
+	return nil
+}
+
 type isConnectRequest_Payload interface {
 	isConnectRequest_Payload()
 }
@@ -803,6 +885,20 @@ type ConnectRequest_CommandResult struct {
 	CommandResult *CommandResult `protobuf:"bytes,5,opt,name=command_result,json=commandResult,proto3,oneof"`
 }
 
+type ConnectRequest_PskOffer struct {
+	// Pre-shared-key exchange frames, relayed to the other gateway on the
+	// link. See PskOffer.
+	PskOffer *PskOffer `protobuf:"bytes,6,opt,name=psk_offer,json=pskOffer,proto3,oneof"`
+}
+
+type ConnectRequest_PskAnswer struct {
+	PskAnswer *PskAnswer `protobuf:"bytes,7,opt,name=psk_answer,json=pskAnswer,proto3,oneof"`
+}
+
+type ConnectRequest_PskConfirm struct {
+	PskConfirm *PskConfirm `protobuf:"bytes,8,opt,name=psk_confirm,json=pskConfirm,proto3,oneof"`
+}
+
 func (*ConnectRequest_Hello) isConnectRequest_Payload() {}
 
 func (*ConnectRequest_Heartbeat) isConnectRequest_Payload() {}
@@ -810,6 +906,12 @@ func (*ConnectRequest_Heartbeat) isConnectRequest_Payload() {}
 func (*ConnectRequest_ConfigAck) isConnectRequest_Payload() {}
 
 func (*ConnectRequest_CommandResult) isConnectRequest_Payload() {}
+
+func (*ConnectRequest_PskOffer) isConnectRequest_Payload() {}
+
+func (*ConnectRequest_PskAnswer) isConnectRequest_Payload() {}
+
+func (*ConnectRequest_PskConfirm) isConnectRequest_Payload() {}
 
 // ConnectResponse is every control-plane -> gateway frame on the Connect stream.
 type ConnectResponse struct {
@@ -819,6 +921,9 @@ type ConnectResponse struct {
 	//	*ConnectResponse_HelloAck
 	//	*ConnectResponse_ConfigPush
 	//	*ConnectResponse_Command
+	//	*ConnectResponse_PskOffer
+	//	*ConnectResponse_PskAnswer
+	//	*ConnectResponse_PskConfirm
 	Payload       isConnectResponse_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -888,6 +993,33 @@ func (x *ConnectResponse) GetCommand() *Command {
 	return nil
 }
 
+func (x *ConnectResponse) GetPskOffer() *PskOffer {
+	if x != nil {
+		if x, ok := x.Payload.(*ConnectResponse_PskOffer); ok {
+			return x.PskOffer
+		}
+	}
+	return nil
+}
+
+func (x *ConnectResponse) GetPskAnswer() *PskAnswer {
+	if x != nil {
+		if x, ok := x.Payload.(*ConnectResponse_PskAnswer); ok {
+			return x.PskAnswer
+		}
+	}
+	return nil
+}
+
+func (x *ConnectResponse) GetPskConfirm() *PskConfirm {
+	if x != nil {
+		if x, ok := x.Payload.(*ConnectResponse_PskConfirm); ok {
+			return x.PskConfirm
+		}
+	}
+	return nil
+}
+
 type isConnectResponse_Payload interface {
 	isConnectResponse_Payload()
 }
@@ -904,11 +1036,31 @@ type ConnectResponse_Command struct {
 	Command *Command `protobuf:"bytes,3,opt,name=command,proto3,oneof"`
 }
 
+type ConnectResponse_PskOffer struct {
+	// A pre-shared-key exchange frame relayed from the other gateway on the
+	// link, byte for byte as that gateway sent it.
+	PskOffer *PskOffer `protobuf:"bytes,4,opt,name=psk_offer,json=pskOffer,proto3,oneof"`
+}
+
+type ConnectResponse_PskAnswer struct {
+	PskAnswer *PskAnswer `protobuf:"bytes,5,opt,name=psk_answer,json=pskAnswer,proto3,oneof"`
+}
+
+type ConnectResponse_PskConfirm struct {
+	PskConfirm *PskConfirm `protobuf:"bytes,6,opt,name=psk_confirm,json=pskConfirm,proto3,oneof"`
+}
+
 func (*ConnectResponse_HelloAck) isConnectResponse_Payload() {}
 
 func (*ConnectResponse_ConfigPush) isConnectResponse_Payload() {}
 
 func (*ConnectResponse_Command) isConnectResponse_Payload() {}
+
+func (*ConnectResponse_PskOffer) isConnectResponse_Payload() {}
+
+func (*ConnectResponse_PskAnswer) isConnectResponse_Payload() {}
+
+func (*ConnectResponse_PskConfirm) isConnectResponse_Payload() {}
 
 type Hello struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1614,6 +1766,261 @@ func (x *CommandResult) GetDetail() string {
 	return ""
 }
 
+// LinkRef names one link between exactly two gateways. Both ends build the
+// same LinkRef from state they already hold, so it is also the link ID both
+// sides bind into the pre-shared key derivation.
+type LinkRef struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  LinkKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=telaron.control.v1.LinkKind" json:"kind,omitempty"`
+	// The gateway with the lexicographically smaller gateway ID.
+	InitiatorGatewayId string `protobuf:"bytes,2,opt,name=initiator_gateway_id,json=initiatorGatewayId,proto3" json:"initiator_gateway_id,omitempty"`
+	// The gateway with the lexicographically greater gateway ID. It makes the
+	// offer and the confirmation.
+	ResponderGatewayId string `protobuf:"bytes,3,opt,name=responder_gateway_id,json=responderGatewayId,proto3" json:"responder_gateway_id,omitempty"`
+	// Distinguishes parallel fabric tunnels between the same two gateways
+	// (the config document's bundle_index). Zero for mesh links.
+	BundleIndex   uint32 `protobuf:"varint,4,opt,name=bundle_index,json=bundleIndex,proto3" json:"bundle_index,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkRef) Reset() {
+	*x = LinkRef{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkRef) ProtoMessage() {}
+
+func (x *LinkRef) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkRef.ProtoReflect.Descriptor instead.
+func (*LinkRef) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *LinkRef) GetKind() LinkKind {
+	if x != nil {
+		return x.Kind
+	}
+	return LinkKind_LINK_KIND_UNSPECIFIED
+}
+
+func (x *LinkRef) GetInitiatorGatewayId() string {
+	if x != nil {
+		return x.InitiatorGatewayId
+	}
+	return ""
+}
+
+func (x *LinkRef) GetResponderGatewayId() string {
+	if x != nil {
+		return x.ResponderGatewayId
+	}
+	return ""
+}
+
+func (x *LinkRef) GetBundleIndex() uint32 {
+	if x != nil {
+		return x.BundleIndex
+	}
+	return 0
+}
+
+// PskOffer carries the responder's ML-KEM-1024 encapsulation key.
+type PskOffer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Link  *LinkRef               `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
+	// Key-exchange epoch; a new one starts at least hourly and on restart.
+	Epoch uint64 `protobuf:"varint,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// ML-KEM-1024 encapsulation key, 1568 bytes.
+	EncapsulationKey []byte `protobuf:"bytes,3,opt,name=encapsulation_key,json=encapsulationKey,proto3" json:"encapsulation_key,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PskOffer) Reset() {
+	*x = PskOffer{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PskOffer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PskOffer) ProtoMessage() {}
+
+func (x *PskOffer) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PskOffer.ProtoReflect.Descriptor instead.
+func (*PskOffer) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *PskOffer) GetLink() *LinkRef {
+	if x != nil {
+		return x.Link
+	}
+	return nil
+}
+
+func (x *PskOffer) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+func (x *PskOffer) GetEncapsulationKey() []byte {
+	if x != nil {
+		return x.EncapsulationKey
+	}
+	return nil
+}
+
+// PskAnswer carries the initiator's ML-KEM-1024 ciphertext.
+type PskAnswer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Link  *LinkRef               `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
+	Epoch uint64                 `protobuf:"varint,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// ML-KEM-1024 ciphertext, 1568 bytes.
+	Ciphertext    []byte `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PskAnswer) Reset() {
+	*x = PskAnswer{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PskAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PskAnswer) ProtoMessage() {}
+
+func (x *PskAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PskAnswer.ProtoReflect.Descriptor instead.
+func (*PskAnswer) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *PskAnswer) GetLink() *LinkRef {
+	if x != nil {
+		return x.Link
+	}
+	return nil
+}
+
+func (x *PskAnswer) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+func (x *PskAnswer) GetCiphertext() []byte {
+	if x != nil {
+		return x.Ciphertext
+	}
+	return nil
+}
+
+// PskConfirm tells the initiator the responder has installed the key for the
+// epoch, so the initiator may install it too.
+type PskConfirm struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Link          *LinkRef               `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
+	Epoch         uint64                 `protobuf:"varint,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PskConfirm) Reset() {
+	*x = PskConfirm{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PskConfirm) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PskConfirm) ProtoMessage() {}
+
+func (x *PskConfirm) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PskConfirm.ProtoReflect.Descriptor instead.
+func (*PskConfirm) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *PskConfirm) GetLink() *LinkRef {
+	if x != nil {
+		return x.Link
+	}
+	return nil
+}
+
+func (x *PskConfirm) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
 var File_telaron_control_v1_control_proto protoreflect.FileDescriptor
 
 const file_telaron_control_v1_control_proto_rawDesc = "" +
@@ -1642,7 +2049,7 @@ const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"gateway_id\x18\x01 \x01(\tR\tgatewayId\x12'\n" +
 	"\x0fcertificate_pem\x18\x02 \x01(\fR\x0ecertificatePem\x12\"\n" +
 	"\rca_bundle_pem\x18\x03 \x01(\fR\vcaBundlePem\x12P\n" +
-	"\x16certificate_expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x14certificateExpiresAt\"\xb8\x02\n" +
+	"\x16certificate_expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x14certificateExpiresAt\"\xf8\x03\n" +
 	"\x0eConnectRequest\x12\x1d\n" +
 	"\n" +
 	"gateway_id\x18\x01 \x01(\tR\tgatewayId\x121\n" +
@@ -1650,13 +2057,23 @@ const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"\theartbeat\x18\x03 \x01(\v2\x1d.telaron.control.v1.HeartbeatH\x00R\theartbeat\x12>\n" +
 	"\n" +
 	"config_ack\x18\x04 \x01(\v2\x1d.telaron.control.v1.ConfigAckH\x00R\tconfigAck\x12J\n" +
-	"\x0ecommand_result\x18\x05 \x01(\v2!.telaron.control.v1.CommandResultH\x00R\rcommandResultB\t\n" +
-	"\apayload\"\xd5\x01\n" +
+	"\x0ecommand_result\x18\x05 \x01(\v2!.telaron.control.v1.CommandResultH\x00R\rcommandResult\x12;\n" +
+	"\tpsk_offer\x18\x06 \x01(\v2\x1c.telaron.control.v1.PskOfferH\x00R\bpskOffer\x12>\n" +
+	"\n" +
+	"psk_answer\x18\a \x01(\v2\x1d.telaron.control.v1.PskAnswerH\x00R\tpskAnswer\x12A\n" +
+	"\vpsk_confirm\x18\b \x01(\v2\x1e.telaron.control.v1.PskConfirmH\x00R\n" +
+	"pskConfirmB\t\n" +
+	"\apayload\"\x95\x03\n" +
 	"\x0fConnectResponse\x12;\n" +
 	"\thello_ack\x18\x01 \x01(\v2\x1c.telaron.control.v1.HelloAckH\x00R\bhelloAck\x12A\n" +
 	"\vconfig_push\x18\x02 \x01(\v2\x1e.telaron.control.v1.ConfigPushH\x00R\n" +
 	"configPush\x127\n" +
-	"\acommand\x18\x03 \x01(\v2\x1b.telaron.control.v1.CommandH\x00R\acommandB\t\n" +
+	"\acommand\x18\x03 \x01(\v2\x1b.telaron.control.v1.CommandH\x00R\acommand\x12;\n" +
+	"\tpsk_offer\x18\x04 \x01(\v2\x1c.telaron.control.v1.PskOfferH\x00R\bpskOffer\x12>\n" +
+	"\n" +
+	"psk_answer\x18\x05 \x01(\v2\x1d.telaron.control.v1.PskAnswerH\x00R\tpskAnswer\x12A\n" +
+	"\vpsk_confirm\x18\x06 \x01(\v2\x1e.telaron.control.v1.PskConfirmH\x00R\n" +
+	"pskConfirmB\t\n" +
 	"\apayload\"\x90\x02\n" +
 	"\x05Hello\x120\n" +
 	"\x14last_config_revision\x18\x01 \x01(\x03R\x12lastConfigRevision\x12\x18\n" +
@@ -1712,7 +2129,26 @@ const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\x125\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1d.telaron.control.v1.AckStatusR\x06status\x12\x16\n" +
-	"\x06detail\x18\x03 \x01(\tR\x06detail*b\n" +
+	"\x06detail\x18\x03 \x01(\tR\x06detail\"\xc2\x01\n" +
+	"\aLinkRef\x120\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x1c.telaron.control.v1.LinkKindR\x04kind\x120\n" +
+	"\x14initiator_gateway_id\x18\x02 \x01(\tR\x12initiatorGatewayId\x120\n" +
+	"\x14responder_gateway_id\x18\x03 \x01(\tR\x12responderGatewayId\x12!\n" +
+	"\fbundle_index\x18\x04 \x01(\rR\vbundleIndex\"~\n" +
+	"\bPskOffer\x12/\n" +
+	"\x04link\x18\x01 \x01(\v2\x1b.telaron.control.v1.LinkRefR\x04link\x12\x14\n" +
+	"\x05epoch\x18\x02 \x01(\x04R\x05epoch\x12+\n" +
+	"\x11encapsulation_key\x18\x03 \x01(\fR\x10encapsulationKey\"r\n" +
+	"\tPskAnswer\x12/\n" +
+	"\x04link\x18\x01 \x01(\v2\x1b.telaron.control.v1.LinkRefR\x04link\x12\x14\n" +
+	"\x05epoch\x18\x02 \x01(\x04R\x05epoch\x12\x1e\n" +
+	"\n" +
+	"ciphertext\x18\x03 \x01(\fR\n" +
+	"ciphertext\"S\n" +
+	"\n" +
+	"PskConfirm\x12/\n" +
+	"\x04link\x18\x01 \x01(\v2\x1b.telaron.control.v1.LinkRefR\x04link\x12\x14\n" +
+	"\x05epoch\x18\x02 \x01(\x04R\x05epoch*b\n" +
 	"\fAddressScope\x12\x1d\n" +
 	"\x19ADDRESS_SCOPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15ADDRESS_SCOPE_PRIVATE\x10\x01\x12\x18\n" +
@@ -1752,7 +2188,11 @@ const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"\x12COMMAND_TYPE_SCALE\x10\x01\x12\x16\n" +
 	"\x12COMMAND_TYPE_DRAIN\x10\x02\x12\x16\n" +
 	"\x12COMMAND_TYPE_REKEY\x10\x03\x12\x1d\n" +
-	"\x19COMMAND_TYPE_DECOMMISSION\x10\x042\x8d\x02\n" +
+	"\x19COMMAND_TYPE_DECOMMISSION\x10\x04*O\n" +
+	"\bLinkKind\x12\x19\n" +
+	"\x15LINK_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10LINK_KIND_FABRIC\x10\x01\x12\x12\n" +
+	"\x0eLINK_KIND_MESH\x10\x022\x8d\x02\n" +
 	"\x0eControlService\x12U\n" +
 	"\bRegister\x12#.telaron.control.v1.RegisterRequest\x1a$.telaron.control.v1.RegisterResponse\x12V\n" +
 	"\aConnect\x12\".telaron.control.v1.ConnectRequest\x1a#.telaron.control.v1.ConnectResponse(\x010\x01\x12L\n" +
@@ -1771,8 +2211,8 @@ func file_telaron_control_v1_control_proto_rawDescGZIP() []byte {
 	return file_telaron_control_v1_control_proto_rawDescData
 }
 
-var file_telaron_control_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_telaron_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_telaron_control_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_telaron_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_telaron_control_v1_control_proto_goTypes = []any{
 	(AddressScope)(0),             // 0: telaron.control.v1.AddressScope
 	(HealthStatus)(0),             // 1: telaron.control.v1.HealthStatus
@@ -1781,65 +2221,80 @@ var file_telaron_control_v1_control_proto_goTypes = []any{
 	(BfdPeerState)(0),             // 4: telaron.control.v1.BfdPeerState
 	(AckStatus)(0),                // 5: telaron.control.v1.AckStatus
 	(CommandType)(0),              // 6: telaron.control.v1.CommandType
-	(*RenewRequest)(nil),          // 7: telaron.control.v1.RenewRequest
-	(*RenewResponse)(nil),         // 8: telaron.control.v1.RenewResponse
-	(*RegisterRequest)(nil),       // 9: telaron.control.v1.RegisterRequest
-	(*RegisterResponse)(nil),      // 10: telaron.control.v1.RegisterResponse
-	(*ConnectRequest)(nil),        // 11: telaron.control.v1.ConnectRequest
-	(*ConnectResponse)(nil),       // 12: telaron.control.v1.ConnectResponse
-	(*Hello)(nil),                 // 13: telaron.control.v1.Hello
-	(*WireGuardIdentity)(nil),     // 14: telaron.control.v1.WireGuardIdentity
-	(*ObservedAddress)(nil),       // 15: telaron.control.v1.ObservedAddress
-	(*HelloAck)(nil),              // 16: telaron.control.v1.HelloAck
-	(*Heartbeat)(nil),             // 17: telaron.control.v1.Heartbeat
-	(*RoutingHealth)(nil),         // 18: telaron.control.v1.RoutingHealth
-	(*RoutingPeer)(nil),           // 19: telaron.control.v1.RoutingPeer
-	(*ConfigPush)(nil),            // 20: telaron.control.v1.ConfigPush
-	(*ConfigAck)(nil),             // 21: telaron.control.v1.ConfigAck
-	(*Command)(nil),               // 22: telaron.control.v1.Command
-	(*CommandResult)(nil),         // 23: telaron.control.v1.CommandResult
-	nil,                           // 24: telaron.control.v1.RegisterRequest.LabelsEntry
-	nil,                           // 25: telaron.control.v1.Command.ParamsEntry
-	(*timestamppb.Timestamp)(nil), // 26: google.protobuf.Timestamp
+	(LinkKind)(0),                 // 7: telaron.control.v1.LinkKind
+	(*RenewRequest)(nil),          // 8: telaron.control.v1.RenewRequest
+	(*RenewResponse)(nil),         // 9: telaron.control.v1.RenewResponse
+	(*RegisterRequest)(nil),       // 10: telaron.control.v1.RegisterRequest
+	(*RegisterResponse)(nil),      // 11: telaron.control.v1.RegisterResponse
+	(*ConnectRequest)(nil),        // 12: telaron.control.v1.ConnectRequest
+	(*ConnectResponse)(nil),       // 13: telaron.control.v1.ConnectResponse
+	(*Hello)(nil),                 // 14: telaron.control.v1.Hello
+	(*WireGuardIdentity)(nil),     // 15: telaron.control.v1.WireGuardIdentity
+	(*ObservedAddress)(nil),       // 16: telaron.control.v1.ObservedAddress
+	(*HelloAck)(nil),              // 17: telaron.control.v1.HelloAck
+	(*Heartbeat)(nil),             // 18: telaron.control.v1.Heartbeat
+	(*RoutingHealth)(nil),         // 19: telaron.control.v1.RoutingHealth
+	(*RoutingPeer)(nil),           // 20: telaron.control.v1.RoutingPeer
+	(*ConfigPush)(nil),            // 21: telaron.control.v1.ConfigPush
+	(*ConfigAck)(nil),             // 22: telaron.control.v1.ConfigAck
+	(*Command)(nil),               // 23: telaron.control.v1.Command
+	(*CommandResult)(nil),         // 24: telaron.control.v1.CommandResult
+	(*LinkRef)(nil),               // 25: telaron.control.v1.LinkRef
+	(*PskOffer)(nil),              // 26: telaron.control.v1.PskOffer
+	(*PskAnswer)(nil),             // 27: telaron.control.v1.PskAnswer
+	(*PskConfirm)(nil),            // 28: telaron.control.v1.PskConfirm
+	nil,                           // 29: telaron.control.v1.RegisterRequest.LabelsEntry
+	nil,                           // 30: telaron.control.v1.Command.ParamsEntry
+	(*timestamppb.Timestamp)(nil), // 31: google.protobuf.Timestamp
 }
 var file_telaron_control_v1_control_proto_depIdxs = []int32{
-	26, // 0: telaron.control.v1.RenewResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
-	24, // 1: telaron.control.v1.RegisterRequest.labels:type_name -> telaron.control.v1.RegisterRequest.LabelsEntry
-	26, // 2: telaron.control.v1.RegisterResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
-	13, // 3: telaron.control.v1.ConnectRequest.hello:type_name -> telaron.control.v1.Hello
-	17, // 4: telaron.control.v1.ConnectRequest.heartbeat:type_name -> telaron.control.v1.Heartbeat
-	21, // 5: telaron.control.v1.ConnectRequest.config_ack:type_name -> telaron.control.v1.ConfigAck
-	23, // 6: telaron.control.v1.ConnectRequest.command_result:type_name -> telaron.control.v1.CommandResult
-	16, // 7: telaron.control.v1.ConnectResponse.hello_ack:type_name -> telaron.control.v1.HelloAck
-	20, // 8: telaron.control.v1.ConnectResponse.config_push:type_name -> telaron.control.v1.ConfigPush
-	22, // 9: telaron.control.v1.ConnectResponse.command:type_name -> telaron.control.v1.Command
-	14, // 10: telaron.control.v1.Hello.fabric:type_name -> telaron.control.v1.WireGuardIdentity
-	14, // 11: telaron.control.v1.Hello.mesh:type_name -> telaron.control.v1.WireGuardIdentity
-	15, // 12: telaron.control.v1.Hello.addresses:type_name -> telaron.control.v1.ObservedAddress
-	0,  // 13: telaron.control.v1.ObservedAddress.scope:type_name -> telaron.control.v1.AddressScope
-	26, // 14: telaron.control.v1.Heartbeat.sent_at:type_name -> google.protobuf.Timestamp
-	1,  // 15: telaron.control.v1.Heartbeat.health:type_name -> telaron.control.v1.HealthStatus
-	18, // 16: telaron.control.v1.Heartbeat.routing:type_name -> telaron.control.v1.RoutingHealth
-	2,  // 17: telaron.control.v1.RoutingHealth.daemon:type_name -> telaron.control.v1.RoutingDaemonState
-	19, // 18: telaron.control.v1.RoutingHealth.peers:type_name -> telaron.control.v1.RoutingPeer
-	3,  // 19: telaron.control.v1.RoutingPeer.bgp_state:type_name -> telaron.control.v1.BgpPeerState
-	4,  // 20: telaron.control.v1.RoutingPeer.bfd_state:type_name -> telaron.control.v1.BfdPeerState
-	26, // 21: telaron.control.v1.RoutingPeer.since:type_name -> google.protobuf.Timestamp
-	5,  // 22: telaron.control.v1.ConfigAck.status:type_name -> telaron.control.v1.AckStatus
-	6,  // 23: telaron.control.v1.Command.type:type_name -> telaron.control.v1.CommandType
-	25, // 24: telaron.control.v1.Command.params:type_name -> telaron.control.v1.Command.ParamsEntry
-	5,  // 25: telaron.control.v1.CommandResult.status:type_name -> telaron.control.v1.AckStatus
-	9,  // 26: telaron.control.v1.ControlService.Register:input_type -> telaron.control.v1.RegisterRequest
-	11, // 27: telaron.control.v1.ControlService.Connect:input_type -> telaron.control.v1.ConnectRequest
-	7,  // 28: telaron.control.v1.ControlService.Renew:input_type -> telaron.control.v1.RenewRequest
-	10, // 29: telaron.control.v1.ControlService.Register:output_type -> telaron.control.v1.RegisterResponse
-	12, // 30: telaron.control.v1.ControlService.Connect:output_type -> telaron.control.v1.ConnectResponse
-	8,  // 31: telaron.control.v1.ControlService.Renew:output_type -> telaron.control.v1.RenewResponse
-	29, // [29:32] is the sub-list for method output_type
-	26, // [26:29] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	31, // 0: telaron.control.v1.RenewResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
+	29, // 1: telaron.control.v1.RegisterRequest.labels:type_name -> telaron.control.v1.RegisterRequest.LabelsEntry
+	31, // 2: telaron.control.v1.RegisterResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
+	14, // 3: telaron.control.v1.ConnectRequest.hello:type_name -> telaron.control.v1.Hello
+	18, // 4: telaron.control.v1.ConnectRequest.heartbeat:type_name -> telaron.control.v1.Heartbeat
+	22, // 5: telaron.control.v1.ConnectRequest.config_ack:type_name -> telaron.control.v1.ConfigAck
+	24, // 6: telaron.control.v1.ConnectRequest.command_result:type_name -> telaron.control.v1.CommandResult
+	26, // 7: telaron.control.v1.ConnectRequest.psk_offer:type_name -> telaron.control.v1.PskOffer
+	27, // 8: telaron.control.v1.ConnectRequest.psk_answer:type_name -> telaron.control.v1.PskAnswer
+	28, // 9: telaron.control.v1.ConnectRequest.psk_confirm:type_name -> telaron.control.v1.PskConfirm
+	17, // 10: telaron.control.v1.ConnectResponse.hello_ack:type_name -> telaron.control.v1.HelloAck
+	21, // 11: telaron.control.v1.ConnectResponse.config_push:type_name -> telaron.control.v1.ConfigPush
+	23, // 12: telaron.control.v1.ConnectResponse.command:type_name -> telaron.control.v1.Command
+	26, // 13: telaron.control.v1.ConnectResponse.psk_offer:type_name -> telaron.control.v1.PskOffer
+	27, // 14: telaron.control.v1.ConnectResponse.psk_answer:type_name -> telaron.control.v1.PskAnswer
+	28, // 15: telaron.control.v1.ConnectResponse.psk_confirm:type_name -> telaron.control.v1.PskConfirm
+	15, // 16: telaron.control.v1.Hello.fabric:type_name -> telaron.control.v1.WireGuardIdentity
+	15, // 17: telaron.control.v1.Hello.mesh:type_name -> telaron.control.v1.WireGuardIdentity
+	16, // 18: telaron.control.v1.Hello.addresses:type_name -> telaron.control.v1.ObservedAddress
+	0,  // 19: telaron.control.v1.ObservedAddress.scope:type_name -> telaron.control.v1.AddressScope
+	31, // 20: telaron.control.v1.Heartbeat.sent_at:type_name -> google.protobuf.Timestamp
+	1,  // 21: telaron.control.v1.Heartbeat.health:type_name -> telaron.control.v1.HealthStatus
+	19, // 22: telaron.control.v1.Heartbeat.routing:type_name -> telaron.control.v1.RoutingHealth
+	2,  // 23: telaron.control.v1.RoutingHealth.daemon:type_name -> telaron.control.v1.RoutingDaemonState
+	20, // 24: telaron.control.v1.RoutingHealth.peers:type_name -> telaron.control.v1.RoutingPeer
+	3,  // 25: telaron.control.v1.RoutingPeer.bgp_state:type_name -> telaron.control.v1.BgpPeerState
+	4,  // 26: telaron.control.v1.RoutingPeer.bfd_state:type_name -> telaron.control.v1.BfdPeerState
+	31, // 27: telaron.control.v1.RoutingPeer.since:type_name -> google.protobuf.Timestamp
+	5,  // 28: telaron.control.v1.ConfigAck.status:type_name -> telaron.control.v1.AckStatus
+	6,  // 29: telaron.control.v1.Command.type:type_name -> telaron.control.v1.CommandType
+	30, // 30: telaron.control.v1.Command.params:type_name -> telaron.control.v1.Command.ParamsEntry
+	5,  // 31: telaron.control.v1.CommandResult.status:type_name -> telaron.control.v1.AckStatus
+	7,  // 32: telaron.control.v1.LinkRef.kind:type_name -> telaron.control.v1.LinkKind
+	25, // 33: telaron.control.v1.PskOffer.link:type_name -> telaron.control.v1.LinkRef
+	25, // 34: telaron.control.v1.PskAnswer.link:type_name -> telaron.control.v1.LinkRef
+	25, // 35: telaron.control.v1.PskConfirm.link:type_name -> telaron.control.v1.LinkRef
+	10, // 36: telaron.control.v1.ControlService.Register:input_type -> telaron.control.v1.RegisterRequest
+	12, // 37: telaron.control.v1.ControlService.Connect:input_type -> telaron.control.v1.ConnectRequest
+	8,  // 38: telaron.control.v1.ControlService.Renew:input_type -> telaron.control.v1.RenewRequest
+	11, // 39: telaron.control.v1.ControlService.Register:output_type -> telaron.control.v1.RegisterResponse
+	13, // 40: telaron.control.v1.ControlService.Connect:output_type -> telaron.control.v1.ConnectResponse
+	9,  // 41: telaron.control.v1.ControlService.Renew:output_type -> telaron.control.v1.RenewResponse
+	39, // [39:42] is the sub-list for method output_type
+	36, // [36:39] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_telaron_control_v1_control_proto_init() }
@@ -1852,19 +2307,25 @@ func file_telaron_control_v1_control_proto_init() {
 		(*ConnectRequest_Heartbeat)(nil),
 		(*ConnectRequest_ConfigAck)(nil),
 		(*ConnectRequest_CommandResult)(nil),
+		(*ConnectRequest_PskOffer)(nil),
+		(*ConnectRequest_PskAnswer)(nil),
+		(*ConnectRequest_PskConfirm)(nil),
 	}
 	file_telaron_control_v1_control_proto_msgTypes[5].OneofWrappers = []any{
 		(*ConnectResponse_HelloAck)(nil),
 		(*ConnectResponse_ConfigPush)(nil),
 		(*ConnectResponse_Command)(nil),
+		(*ConnectResponse_PskOffer)(nil),
+		(*ConnectResponse_PskAnswer)(nil),
+		(*ConnectResponse_PskConfirm)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_telaron_control_v1_control_proto_rawDesc), len(file_telaron_control_v1_control_proto_rawDesc)),
-			NumEnums:      7,
-			NumMessages:   19,
+			NumEnums:      8,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
