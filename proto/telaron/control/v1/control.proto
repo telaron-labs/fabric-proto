@@ -78,6 +78,7 @@ message ConnectRequest {
     PskOffer psk_offer = 6;
     PskAnswer psk_answer = 7;
     PskConfirm psk_confirm = 8;
+    PskReject psk_reject = 9;
   }
 }
 
@@ -92,6 +93,7 @@ message ConnectResponse {
     PskOffer psk_offer = 4;
     PskAnswer psk_answer = 5;
     PskConfirm psk_confirm = 6;
+    PskReject psk_reject = 7;
   }
 }
 
@@ -265,7 +267,11 @@ enum CommandType {
 //  3. The initiator sends PskAnswer up; the platform relays it to the
 //     responder.
 //  4. The responder sends PskConfirm up once it has installed the key; the
-//     platform relays it to the initiator, which installs it.
+//     platform relays it to the initiator, which verifies its key
+//     confirmation tag and then installs the key.
+//  5. If the tag does not verify, the initiator discards the key and sends
+//     PskReject up; the platform relays it to the responder, which starts a
+//     new epoch after a back-off.
 //
 // The platform only relays. It forwards each frame unchanged to the other
 // gateway on the link, stores nothing, and never holds a key: an
@@ -320,8 +326,28 @@ message PskAnswer {
 }
 
 // PskConfirm tells the initiator the responder has installed the key for the
-// epoch, so the initiator may install it too.
+// epoch, so the initiator may install it too, and proves the responder holds
+// the same key (unilateral key confirmation, NIST SP 800-227 section 4.4, the
+// decapsulator providing). ML-KEM decapsulation never fails on an altered
+// ciphertext (FIPS 203 implicit rejection); it returns an unrelated secret, so
+// without this tag neither end could tell the two keys differ.
 message PskConfirm {
   LinkRef link = 1;
+  uint64 epoch = 2;
+  // HMAC-SHA-512, truncated to 32 bytes, keyed with a confirmation key that is
+  // derived from the ML-KEM shared secret and is independent of the
+  // pre-shared key, over the link, the epoch, the encapsulation key and the
+  // ciphertext. The initiator refuses a PskConfirm whose tag is missing, the
+  // wrong length or does not verify.
+  bytes key_confirmation_tag = 3;
+}
+
+// PskReject is sent by the initiator when a PskConfirm does not verify. It
+// asks the responder for a new epoch. It carries no proof and is not
+// authenticated: the platform can already drop any frame, and the responder
+// bounds the effect with a per-link back-off.
+message PskReject {
+  LinkRef link = 1;
+  // The epoch whose confirmation failed.
   uint64 epoch = 2;
 }
