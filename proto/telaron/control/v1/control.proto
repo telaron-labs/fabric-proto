@@ -54,6 +54,22 @@ message RegisterRequest {
   // Gateway software version (semver).
   string version = 5;
   map<string, string> labels = 6;
+  // Signed identity of the cloud VM the platform created for this gateway.
+  // Used only when enrolment_token is empty; a set enrolment_token always
+  // takes the token path. A plain field rather than a oneof with the token:
+  // moving field 1 into a oneof is flagged by buf breaking (FILE).
+  InstanceIdentity instance_identity = 7;
+}
+
+// InstanceIdentity is a cloud-signed statement of which VM is calling.
+message InstanceIdentity {
+  // Cloud that signed the token. Only "gcp" is accepted today.
+  string cloud = 1;
+  // The cloud's identity token. For gcp, the metadata server's full-format
+  // identity token whose audience is
+  // "https://ctrl.<env>.telaron.io/register#<hex SHA-256 of the CSR key's SPKI
+  // DER>", which binds the token to the key being enrolled.
+  string token = 2;
 }
 
 message RegisterResponse {
