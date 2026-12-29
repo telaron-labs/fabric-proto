@@ -1,0 +1,160 @@
+# promote.yml: makes a pull request ready and merges it once CI is green. It runs
+# from the default branch, never from the pull request, so pull request jobs hold
+# no cloud identity. A short copy of the maintainers' shared workflow, kept here
+# because a public repository cannot call a private one. It does not return a
+# pull request to draft. Rules that keep it safe:
+#   - it checks nothing out and reads no artifact of the pull request's run;
+#   - a pull request from a fork is never acted on;
+#   - the head must still be the commit that CI tested, and the merge is pinned
+#     to that commit;
+#   - the token is minted only after the decision, for this repository only.
+
+name: promote
+
+on:
+  workflow_run: # CI finished: make ready, then merge
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  promote:
+    name: Promote
+    # Cheap gates, so a run that cannot act bills nothing. `decide` repeats
+    # them, and is what the tests cover.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    # Hosted only: the pool also runs pull request code.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      pull-requests: read
+    steps:
+      - name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ev() { jq -r "$1 // empty" "$GITHUB_EVENT_PATH"; }
+          stop() { echo "Not acting: $*"; echo "action=none" >> "$GITHUB_OUTPUT"; exit 0; }
+          repo=$GITHUB_REPOSITORY
+          base=$(ev .repository.default_branch)
+
+          case "$GITHUB_EVENT_NAME" in
+            workflow_run)
+              action=promote
+              [ "$(ev .workflow_run.event)" = pull_request ] || stop "the run was not for a pull request"
+              [ "$(ev .workflow_run.conclusion)" = success ] || stop "CI did not succeed"
+              [ "$(ev .workflow_run.head_repository.full_name)" = "$repo" ] || stop "the run is from a fork"
+              sha=$(ev .workflow_run.head_sha)
+              # Found by branch: the event's own pull_requests list also names
+              # other pull requests that share the head commit.
+              number=$(gh api -X GET "repos/$repo/pulls" -f state=open -f base="$base" \
+                -f head="${repo%%/*}:$(ev .workflow_run.head_branch)" \
+                | jq -r --arg r "$repo" '[.[] | select(.head.repo.full_name == $r)] | if length == 1 then .[0].number else empty end')
+              [ -n "$number" ] || stop "no single open pull request from this branch into $base"
+              ;;
+            *) stop "event $GITHUB_EVENT_NAME is not handled" ;;
+          esac
+
+          # Live state, not the event's copy: labels and commits move meanwhile.
+          # GitHub computes mergeable_state on demand, so it can start unknown.
+          for _ in 1 2 3 4 5; do
+            pr=$(gh api "repos/$repo/pulls/$number")
+            [ "$action" = promote ] && [ "$(jq -r .mergeable_state <<<"$pr")" = unknown ] || break
+            sleep "${POLL_SECONDS:-5}"
+          done
+          is() { jq -e --arg r "$repo" --arg b "$base" --arg s "$sha" "$1" <<<"$pr" >/dev/null; }
+          label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$pr" >/dev/null; }
+
+          is '.state == "open"' || stop "#$number is not open"
+          is '.head.repo.full_name == $r' || stop "#$number is from a fork"
+          is '.base.ref == $b' || stop "#$number does not target $base"
+          is '.head.sha == $s' || stop "#$number has moved on from $sha"
+          ! label ci-paused || stop "#$number is labelled ci-paused"
+
+          merge=false
+          # As before: a dependency update waits for somebody to look at it.
+          is '.user.login != "dependabot[bot]"' || stop "#$number is from Dependabot"
+          ! label no-auto-promote || stop "#$number is labelled no-auto-promote"
+          is '.mergeable_state != "dirty"' || stop "#$number has conflicts"
+          label no-auto-merge || merge=true
+
+          echo "Decision for #$number at $sha: $action (merge: $merge)"
+          { echo "action=$action"; echo "number=$number"; echo "sha=$sha"; echo "merge=$merge"; } >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to Google Cloud
+        id: google
+        if: steps.decide.outputs.action != 'none'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.CI_SA_EMAIL }}
+          token_format: access_token
+          access_token_lifetime: 300s
+          create_credentials_file: false
+
+      # Good for this repository and these three permissions only. `workflows` is
+      # needed to merge a pull request that changes a workflow file. Not
+      # github.token: a merge made with it starts no push workflows.
+      - name: Mint the bot token
+        id: bot
+        if: steps.decide.outputs.action != 'none'
+        env:
+          ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          APP_ID: ${{ vars.TELARON_FABRIC_GHA_APP_ID }}
+          INSTALLATION_ID: ${{ vars.TELARON_FABRIC_GHA_INSTALLATION_ID }}
+        run: |
+          set -euo pipefail
+          : "${APP_ID:?org variable TELARON_FABRIC_GHA_APP_ID is not set}"
+          : "${INSTALLATION_ID:?org variable TELARON_FABRIC_GHA_INSTALLATION_ID is not set}"
+          b64url() { base64 | tr -d '\n=' | tr -- '+/' '-_'; }
+          pem=$(curl -sSf -H "Authorization: Bearer $ACCESS_TOKEN" \
+            "https://secretmanager.googleapis.com/v1/projects/telaron-seed/secrets/github-app-private-key/versions/latest:access" \
+            | jq -r .payload.data | base64 -d)
+          now=$(date +%s)
+          unsigned="$(printf '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' "$((now - 60))" "$((now + 300))" "$APP_ID" | b64url)"
+          sig=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign <(printf '%s\n' "$pem") -binary | b64url)
+          body=$(jq -nc --arg repo "${GITHUB_REPOSITORY#*/}" \
+            '{repositories: [$repo], permissions: {contents: "write", pull_requests: "write", workflows: "write"}}')
+          token=$(curl -sSf -X POST -H "Authorization: Bearer $unsigned.$sig" \
+            -H "Accept: application/vnd.github+json" -d "$body" \
+            "https://api.github.com/app/installations/$INSTALLATION_ID/access_tokens" | jq -r '.token // empty')
+          [ -n "$token" ] || { echo "::error::GitHub returned no installation token"; exit 1; }
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Act
+        if: steps.decide.outputs.action != 'none'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          NUMBER: ${{ steps.decide.outputs.number }}
+          SHA: ${{ steps.decide.outputs.sha }}
+          MERGE: ${{ steps.decide.outputs.merge }}
+        run: |
+          set -euo pipefail
+          # GitHub answers 500 now and then, and takes a few seconds to see that
+          # a pull request is no longer a draft.
+          retry() {
+            for _ in 1 2 3 4 5; do
+              "$@" && return 0
+              sleep "${POLL_SECONDS:-5}"
+            done
+            return 1
+          }
+          case "$ACTION" in
+            promote)
+              retry gh pr ready "$NUMBER" --repo "$GITHUB_REPOSITORY"
+              [ "$MERGE" = true ] || { echo "Labelled no-auto-merge: left ready."; exit 0; }
+              # Merges now if GitHub allows it, otherwise arms auto-merge.
+              # --match-head-commit refuses a commit CI has not tested.
+              retry gh pr merge "$NUMBER" --repo "$GITHUB_REPOSITORY" --squash --auto --match-head-commit "$SHA" ||
+                echo "::warning::#$NUMBER is ready, but could not be merged or armed (behind main, or auto-merge is off in this repository)." ;;
+            *) echo "::error::unknown action '$ACTION'"; exit 1 ;;
+          esac
