@@ -108,7 +108,9 @@ jobs:
         run: go build ./...
 
   ci-outcome:
-    name: ci-outcome
+    # A skipped job satisfies a required check, so a `ci-paused` PR must not
+    # report under the name `ci-outcome`: the check stays missing (TEL-1003).
+    name: ${{ contains(github.event.pull_request.labels.*.name, 'ci-paused') && 'ci not run' || 'ci-outcome' }}
     runs-on: ubuntu-latest
     needs: [secret-scan, lint, breaking, codegen-drift]
     if: ${{ always() && !contains(github.event.pull_request.labels.*.name, 'ci-paused') }}
