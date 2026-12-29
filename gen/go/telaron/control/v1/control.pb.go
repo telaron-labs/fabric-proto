@@ -1179,7 +1179,13 @@ type Hello struct {
 	Mesh *WireGuardIdentity `protobuf:"bytes,4,opt,name=mesh,proto3" json:"mesh,omitempty"`
 	// Addresses the appliance can observe. The platform picks the endpoint per
 	// peer relationship, since mesh peers dial private and fabric peers public.
-	Addresses     []*ObservedAddress `protobuf:"bytes,5,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	Addresses []*ObservedAddress `protobuf:"bytes,5,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	// Names of what this appliance can do now, e.g. "shared_address" (ADR-027
+	// Amendment 8). The list replaces the one from the previous Hello, so an
+	// upgrade and a rollback are both seen on the next connect. A name the
+	// platform does not know is ignored; no list means none. The platform never
+	// infers a capability from version.
+	Capabilities  []string `protobuf:"bytes,6,rep,name=capabilities,proto3" json:"capabilities,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1245,6 +1251,13 @@ func (x *Hello) GetMesh() *WireGuardIdentity {
 func (x *Hello) GetAddresses() []*ObservedAddress {
 	if x != nil {
 		return x.Addresses
+	}
+	return nil
+}
+
+func (x *Hello) GetCapabilities() []string {
+	if x != nil {
+		return x.Capabilities
 	}
 	return nil
 }
@@ -2258,13 +2271,14 @@ const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"pskConfirm\x12>\n" +
 	"\n" +
 	"psk_reject\x18\a \x01(\v2\x1d.telaron.control.v1.PskRejectH\x00R\tpskRejectB\t\n" +
-	"\apayload\"\x90\x02\n" +
+	"\apayload\"\xb4\x02\n" +
 	"\x05Hello\x120\n" +
 	"\x14last_config_revision\x18\x01 \x01(\x03R\x12lastConfigRevision\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12=\n" +
 	"\x06fabric\x18\x03 \x01(\v2%.telaron.control.v1.WireGuardIdentityR\x06fabric\x129\n" +
 	"\x04mesh\x18\x04 \x01(\v2%.telaron.control.v1.WireGuardIdentityR\x04mesh\x12A\n" +
-	"\taddresses\x18\x05 \x03(\v2#.telaron.control.v1.ObservedAddressR\taddresses\"S\n" +
+	"\taddresses\x18\x05 \x03(\v2#.telaron.control.v1.ObservedAddressR\taddresses\x12\"\n" +
+	"\fcapabilities\x18\x06 \x03(\tR\fcapabilities\"S\n" +
 	"\x11WireGuardIdentity\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\x12\x1f\n" +

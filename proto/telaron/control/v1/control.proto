@@ -128,6 +128,12 @@ message Hello {
   // Addresses the appliance can observe. The platform picks the endpoint per
   // peer relationship, since mesh peers dial private and fabric peers public.
   repeated ObservedAddress addresses = 5;
+  // Names of what this appliance can do now, e.g. "shared_address" (ADR-027
+  // Amendment 8). The list replaces the one from the previous Hello, so an
+  // upgrade and a rollback are both seen on the next connect. A name the
+  // platform does not know is ignored; no list means none. The platform never
+  // infers a capability from version.
+  repeated string capabilities = 6;
 }
 
 message WireGuardIdentity {
