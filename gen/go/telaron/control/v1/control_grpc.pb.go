@@ -19,9 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ControlService_Register_FullMethodName = "/telaron.control.v1.ControlService/Register"
-	ControlService_Connect_FullMethodName  = "/telaron.control.v1.ControlService/Connect"
-	ControlService_Renew_FullMethodName    = "/telaron.control.v1.ControlService/Renew"
+	ControlService_Register_FullMethodName      = "/telaron.control.v1.ControlService/Register"
+	ControlService_Connect_FullMethodName       = "/telaron.control.v1.ControlService/Connect"
+	ControlService_Renew_FullMethodName         = "/telaron.control.v1.ControlService/Renew"
+	ControlService_ReportTraffic_FullMethodName = "/telaron.control.v1.ControlService/ReportTraffic"
 )
 
 // ControlServiceClient is the client API for ControlService service.
@@ -47,6 +48,12 @@ type ControlServiceClient interface {
 	// A retry presenting the previous certificate with the already-certified
 	// key is answered with the current certificate, so a lost response heals.
 	Renew(ctx context.Context, in *RenewRequest, opts ...grpc.CallOption) (*RenewResponse, error)
+	// ReportTraffic hands over one hour's summary of what the gateway passed and
+	// refused. Authenticated by device-proof like Connect. A gateway keeps a
+	// report until it is answered and may send it again. A control plane that
+	// does not have this method answers UNIMPLEMENTED, and the gateway asks
+	// again an hour later.
+	ReportTraffic(ctx context.Context, in *ReportTrafficRequest, opts ...grpc.CallOption) (*ReportTrafficResponse, error)
 }
 
 type controlServiceClient struct {
@@ -90,6 +97,16 @@ func (c *controlServiceClient) Renew(ctx context.Context, in *RenewRequest, opts
 	return out, nil
 }
 
+func (c *controlServiceClient) ReportTraffic(ctx context.Context, in *ReportTrafficRequest, opts ...grpc.CallOption) (*ReportTrafficResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportTrafficResponse)
+	err := c.cc.Invoke(ctx, ControlService_ReportTraffic_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ControlServiceServer is the server API for ControlService service.
 // All implementations must embed UnimplementedControlServiceServer
 // for forward compatibility.
@@ -113,6 +130,12 @@ type ControlServiceServer interface {
 	// A retry presenting the previous certificate with the already-certified
 	// key is answered with the current certificate, so a lost response heals.
 	Renew(context.Context, *RenewRequest) (*RenewResponse, error)
+	// ReportTraffic hands over one hour's summary of what the gateway passed and
+	// refused. Authenticated by device-proof like Connect. A gateway keeps a
+	// report until it is answered and may send it again. A control plane that
+	// does not have this method answers UNIMPLEMENTED, and the gateway asks
+	// again an hour later.
+	ReportTraffic(context.Context, *ReportTrafficRequest) (*ReportTrafficResponse, error)
 	mustEmbedUnimplementedControlServiceServer()
 }
 
@@ -131,6 +154,9 @@ func (UnimplementedControlServiceServer) Connect(grpc.BidiStreamingServer[Connec
 }
 func (UnimplementedControlServiceServer) Renew(context.Context, *RenewRequest) (*RenewResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Renew not implemented")
+}
+func (UnimplementedControlServiceServer) ReportTraffic(context.Context, *ReportTrafficRequest) (*ReportTrafficResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportTraffic not implemented")
 }
 func (UnimplementedControlServiceServer) mustEmbedUnimplementedControlServiceServer() {}
 func (UnimplementedControlServiceServer) testEmbeddedByValue()                        {}
@@ -196,6 +222,24 @@ func _ControlService_Renew_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ControlService_ReportTraffic_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportTrafficRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).ReportTraffic(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_ReportTraffic_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).ReportTraffic(ctx, req.(*ReportTrafficRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ControlService_ServiceDesc is the grpc.ServiceDesc for ControlService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -210,6 +254,10 @@ var ControlService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Renew",
 			Handler:    _ControlService_Renew_Handler,
+		},
+		{
+			MethodName: "ReportTraffic",
+			Handler:    _ControlService_ReportTraffic_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

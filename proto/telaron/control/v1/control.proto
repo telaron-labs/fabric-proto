@@ -25,7 +25,63 @@ service ControlService {
   // A retry presenting the previous certificate with the already-certified
   // key is answered with the current certificate, so a lost response heals.
   rpc Renew(RenewRequest) returns (RenewResponse);
+
+  // ReportTraffic hands over one hour's summary of what the gateway passed and
+  // refused. Authenticated by device-proof like Connect. A gateway keeps a
+  // report until it is answered and may send it again. A control plane that
+  // does not have this method answers UNIMPLEMENTED, and the gateway asks
+  // again an hour later.
+  rpc ReportTraffic(ReportTrafficRequest) returns (ReportTrafficResponse);
 }
+
+// ReportTrafficRequest is the summary of one hour of one gateway process.
+//
+// Adding up: the rows of different runs in the same hour are added together (a
+// restart starts a new run). A report with the same gateway, hour and run
+// replaces the one received before, so sending it again counts nothing twice.
+message ReportTrafficRequest {
+  string gateway_id = 1;
+  // Start of the hour, in Unix seconds.
+  int64 hour_unix = 2;
+  // A random name of this process run, at most 64 characters.
+  string run_id = 3;
+  // True when the run was counting for the whole hour. False for the hour in
+  // which the gateway started or stopped, whose numbers are a lower bound.
+  bool complete = 4;
+  // At most 5,100 rows and 1 MiB in all. An hour without traffic is reported
+  // with no rows; an hour with no report is an hour nothing is known about.
+  repeated TrafficRow rows = 5;
+}
+
+// TrafficRow counts connections that share a client, a server, a server port,
+// a protocol, a rule and a verdict. The client's port is never recorded.
+//
+// Each packet is counted by one gateway only: what is sent by the gateway that
+// applies the rule, what comes back by the gateway that admits the reply. The
+// two rows of one connection are added together by their other fields. When
+// only one half arrives, the control plane shows the other direction as not
+// reported, never as zero.
+message TrafficRow {
+  // IPv4 only, most significant byte first. Both are zero in a row of "other";
+  // a row with both zero and other false is invalid.
+  fixed32 client_ip = 1;
+  fixed32 server_ip = 2;
+  // IP protocol number.
+  uint32 protocol = 3;
+  uint32 server_port = 4;
+  // The number of the rule that decided, as the configuration gave it. Zero
+  // when no rule matched.
+  uint32 rule = 5;
+  bool allowed = 6;
+  // New connections. In a refused row, the packets refused.
+  uint64 connections = 7;
+  uint64 bytes_sent = 8;
+  uint64 bytes_back = 9;
+  // Gathers what had no row of its own, so that totals stay right.
+  bool other = 10;
+}
+
+message ReportTrafficResponse {}
 
 message RenewRequest {
   // PKCS#10 CSR, PEM. Only the public key is trusted; the subject is taken

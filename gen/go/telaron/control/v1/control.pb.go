@@ -465,6 +465,260 @@ func (LinkKind) EnumDescriptor() ([]byte, []int) {
 	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{7}
 }
 
+// ReportTrafficRequest is the summary of one hour of one gateway process.
+//
+// Adding up: the rows of different runs in the same hour are added together (a
+// restart starts a new run). A report with the same gateway, hour and run
+// replaces the one received before, so sending it again counts nothing twice.
+type ReportTrafficRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	GatewayId string                 `protobuf:"bytes,1,opt,name=gateway_id,json=gatewayId,proto3" json:"gateway_id,omitempty"`
+	// Start of the hour, in Unix seconds.
+	HourUnix int64 `protobuf:"varint,2,opt,name=hour_unix,json=hourUnix,proto3" json:"hour_unix,omitempty"`
+	// A random name of this process run, at most 64 characters.
+	RunId string `protobuf:"bytes,3,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// True when the run was counting for the whole hour. False for the hour in
+	// which the gateway started or stopped, whose numbers are a lower bound.
+	Complete bool `protobuf:"varint,4,opt,name=complete,proto3" json:"complete,omitempty"`
+	// At most 5,100 rows and 1 MiB in all. An hour without traffic is reported
+	// with no rows; an hour with no report is an hour nothing is known about.
+	Rows          []*TrafficRow `protobuf:"bytes,5,rep,name=rows,proto3" json:"rows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportTrafficRequest) Reset() {
+	*x = ReportTrafficRequest{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportTrafficRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportTrafficRequest) ProtoMessage() {}
+
+func (x *ReportTrafficRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportTrafficRequest.ProtoReflect.Descriptor instead.
+func (*ReportTrafficRequest) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ReportTrafficRequest) GetGatewayId() string {
+	if x != nil {
+		return x.GatewayId
+	}
+	return ""
+}
+
+func (x *ReportTrafficRequest) GetHourUnix() int64 {
+	if x != nil {
+		return x.HourUnix
+	}
+	return 0
+}
+
+func (x *ReportTrafficRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *ReportTrafficRequest) GetComplete() bool {
+	if x != nil {
+		return x.Complete
+	}
+	return false
+}
+
+func (x *ReportTrafficRequest) GetRows() []*TrafficRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+// TrafficRow counts connections that share a client, a server, a server port,
+// a protocol, a rule and a verdict. The client's port is never recorded.
+//
+// Each packet is counted by one gateway only: what is sent by the gateway that
+// applies the rule, what comes back by the gateway that admits the reply. The
+// two rows of one connection are added together by their other fields. When
+// only one half arrives, the control plane shows the other direction as not
+// reported, never as zero.
+type TrafficRow struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// IPv4 only, most significant byte first. Both are zero in a row of "other";
+	// a row with both zero and other false is invalid.
+	ClientIp uint32 `protobuf:"fixed32,1,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
+	ServerIp uint32 `protobuf:"fixed32,2,opt,name=server_ip,json=serverIp,proto3" json:"server_ip,omitempty"`
+	// IP protocol number.
+	Protocol   uint32 `protobuf:"varint,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	ServerPort uint32 `protobuf:"varint,4,opt,name=server_port,json=serverPort,proto3" json:"server_port,omitempty"`
+	// The number of the rule that decided, as the configuration gave it. Zero
+	// when no rule matched.
+	Rule    uint32 `protobuf:"varint,5,opt,name=rule,proto3" json:"rule,omitempty"`
+	Allowed bool   `protobuf:"varint,6,opt,name=allowed,proto3" json:"allowed,omitempty"`
+	// New connections. In a refused row, the packets refused.
+	Connections uint64 `protobuf:"varint,7,opt,name=connections,proto3" json:"connections,omitempty"`
+	BytesSent   uint64 `protobuf:"varint,8,opt,name=bytes_sent,json=bytesSent,proto3" json:"bytes_sent,omitempty"`
+	BytesBack   uint64 `protobuf:"varint,9,opt,name=bytes_back,json=bytesBack,proto3" json:"bytes_back,omitempty"`
+	// Gathers what had no row of its own, so that totals stay right.
+	Other         bool `protobuf:"varint,10,opt,name=other,proto3" json:"other,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficRow) Reset() {
+	*x = TrafficRow{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficRow) ProtoMessage() {}
+
+func (x *TrafficRow) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficRow.ProtoReflect.Descriptor instead.
+func (*TrafficRow) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TrafficRow) GetClientIp() uint32 {
+	if x != nil {
+		return x.ClientIp
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetServerIp() uint32 {
+	if x != nil {
+		return x.ServerIp
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetProtocol() uint32 {
+	if x != nil {
+		return x.Protocol
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetServerPort() uint32 {
+	if x != nil {
+		return x.ServerPort
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetRule() uint32 {
+	if x != nil {
+		return x.Rule
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetAllowed() bool {
+	if x != nil {
+		return x.Allowed
+	}
+	return false
+}
+
+func (x *TrafficRow) GetConnections() uint64 {
+	if x != nil {
+		return x.Connections
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetBytesSent() uint64 {
+	if x != nil {
+		return x.BytesSent
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetBytesBack() uint64 {
+	if x != nil {
+		return x.BytesBack
+	}
+	return 0
+}
+
+func (x *TrafficRow) GetOther() bool {
+	if x != nil {
+		return x.Other
+	}
+	return false
+}
+
+type ReportTrafficResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportTrafficResponse) Reset() {
+	*x = ReportTrafficResponse{}
+	mi := &file_telaron_control_v1_control_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportTrafficResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportTrafficResponse) ProtoMessage() {}
+
+func (x *ReportTrafficResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_telaron_control_v1_control_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportTrafficResponse.ProtoReflect.Descriptor instead.
+func (*ReportTrafficResponse) Descriptor() ([]byte, []int) {
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{2}
+}
+
 type RenewRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// PKCS#10 CSR, PEM. Only the public key is trusted; the subject is taken
@@ -478,7 +732,7 @@ type RenewRequest struct {
 
 func (x *RenewRequest) Reset() {
 	*x = RenewRequest{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[0]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -490,7 +744,7 @@ func (x *RenewRequest) String() string {
 func (*RenewRequest) ProtoMessage() {}
 
 func (x *RenewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[0]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -503,7 +757,7 @@ func (x *RenewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewRequest.ProtoReflect.Descriptor instead.
 func (*RenewRequest) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{0}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RenewRequest) GetCsrPem() []byte {
@@ -533,7 +787,7 @@ type RenewResponse struct {
 
 func (x *RenewResponse) Reset() {
 	*x = RenewResponse{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[1]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -545,7 +799,7 @@ func (x *RenewResponse) String() string {
 func (*RenewResponse) ProtoMessage() {}
 
 func (x *RenewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[1]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -558,7 +812,7 @@ func (x *RenewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewResponse.ProtoReflect.Descriptor instead.
 func (*RenewResponse) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{1}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RenewResponse) GetCertificatePem() []byte {
@@ -605,7 +859,7 @@ type RegisterRequest struct {
 
 func (x *RegisterRequest) Reset() {
 	*x = RegisterRequest{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[2]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -617,7 +871,7 @@ func (x *RegisterRequest) String() string {
 func (*RegisterRequest) ProtoMessage() {}
 
 func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[2]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -630,7 +884,7 @@ func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
 func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{2}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RegisterRequest) GetEnrolmentToken() string {
@@ -698,7 +952,7 @@ type InstanceIdentity struct {
 
 func (x *InstanceIdentity) Reset() {
 	*x = InstanceIdentity{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[3]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -710,7 +964,7 @@ func (x *InstanceIdentity) String() string {
 func (*InstanceIdentity) ProtoMessage() {}
 
 func (x *InstanceIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[3]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -723,7 +977,7 @@ func (x *InstanceIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceIdentity.ProtoReflect.Descriptor instead.
 func (*InstanceIdentity) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{3}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InstanceIdentity) GetCloud() string {
@@ -754,7 +1008,7 @@ type RegisterResponse struct {
 
 func (x *RegisterResponse) Reset() {
 	*x = RegisterResponse{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[4]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -766,7 +1020,7 @@ func (x *RegisterResponse) String() string {
 func (*RegisterResponse) ProtoMessage() {}
 
 func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[4]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -779,7 +1033,7 @@ func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterResponse.ProtoReflect.Descriptor instead.
 func (*RegisterResponse) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{4}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RegisterResponse) GetGatewayId() string {
@@ -831,7 +1085,7 @@ type ConnectRequest struct {
 
 func (x *ConnectRequest) Reset() {
 	*x = ConnectRequest{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[5]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -843,7 +1097,7 @@ func (x *ConnectRequest) String() string {
 func (*ConnectRequest) ProtoMessage() {}
 
 func (x *ConnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[5]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -856,7 +1110,7 @@ func (x *ConnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectRequest.ProtoReflect.Descriptor instead.
 func (*ConnectRequest) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{5}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ConnectRequest) GetGatewayId() string {
@@ -1018,7 +1272,7 @@ type ConnectResponse struct {
 
 func (x *ConnectResponse) Reset() {
 	*x = ConnectResponse{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[6]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1030,7 +1284,7 @@ func (x *ConnectResponse) String() string {
 func (*ConnectResponse) ProtoMessage() {}
 
 func (x *ConnectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[6]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1043,7 +1297,7 @@ func (x *ConnectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectResponse.ProtoReflect.Descriptor instead.
 func (*ConnectResponse) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{6}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ConnectResponse) GetPayload() isConnectResponse_Payload {
@@ -1192,7 +1446,7 @@ type Hello struct {
 
 func (x *Hello) Reset() {
 	*x = Hello{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[7]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1204,7 +1458,7 @@ func (x *Hello) String() string {
 func (*Hello) ProtoMessage() {}
 
 func (x *Hello) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[7]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1217,7 +1471,7 @@ func (x *Hello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hello.ProtoReflect.Descriptor instead.
 func (*Hello) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{7}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Hello) GetLastConfigRevision() int64 {
@@ -1274,7 +1528,7 @@ type WireGuardIdentity struct {
 
 func (x *WireGuardIdentity) Reset() {
 	*x = WireGuardIdentity{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[8]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1286,7 +1540,7 @@ func (x *WireGuardIdentity) String() string {
 func (*WireGuardIdentity) ProtoMessage() {}
 
 func (x *WireGuardIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[8]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1299,7 +1553,7 @@ func (x *WireGuardIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WireGuardIdentity.ProtoReflect.Descriptor instead.
 func (*WireGuardIdentity) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{8}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *WireGuardIdentity) GetPublicKey() string {
@@ -1328,7 +1582,7 @@ type ObservedAddress struct {
 
 func (x *ObservedAddress) Reset() {
 	*x = ObservedAddress{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[9]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1340,7 +1594,7 @@ func (x *ObservedAddress) String() string {
 func (*ObservedAddress) ProtoMessage() {}
 
 func (x *ObservedAddress) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[9]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1353,7 +1607,7 @@ func (x *ObservedAddress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObservedAddress.ProtoReflect.Descriptor instead.
 func (*ObservedAddress) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{9}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ObservedAddress) GetIp() string {
@@ -1387,7 +1641,7 @@ type HelloAck struct {
 
 func (x *HelloAck) Reset() {
 	*x = HelloAck{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[10]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1399,7 +1653,7 @@ func (x *HelloAck) String() string {
 func (*HelloAck) ProtoMessage() {}
 
 func (x *HelloAck) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[10]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1412,7 +1666,7 @@ func (x *HelloAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloAck.ProtoReflect.Descriptor instead.
 func (*HelloAck) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{10}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *HelloAck) GetCurrentConfigRevision() int64 {
@@ -1440,7 +1694,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[11]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1452,7 +1706,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[11]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1465,7 +1719,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{11}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Heartbeat) GetSentAt() *timestamppb.Timestamp {
@@ -1504,7 +1758,7 @@ type RoutingHealth struct {
 
 func (x *RoutingHealth) Reset() {
 	*x = RoutingHealth{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[12]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1516,7 +1770,7 @@ func (x *RoutingHealth) String() string {
 func (*RoutingHealth) ProtoMessage() {}
 
 func (x *RoutingHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[12]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1529,7 +1783,7 @@ func (x *RoutingHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoutingHealth.ProtoReflect.Descriptor instead.
 func (*RoutingHealth) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{12}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RoutingHealth) GetDaemon() RoutingDaemonState {
@@ -1565,7 +1819,7 @@ type RoutingPeer struct {
 
 func (x *RoutingPeer) Reset() {
 	*x = RoutingPeer{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[13]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1831,7 @@ func (x *RoutingPeer) String() string {
 func (*RoutingPeer) ProtoMessage() {}
 
 func (x *RoutingPeer) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[13]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1844,7 @@ func (x *RoutingPeer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoutingPeer.ProtoReflect.Descriptor instead.
 func (*RoutingPeer) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{13}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RoutingPeer) GetPeerGatewayId() string {
@@ -1650,7 +1904,7 @@ type ConfigPush struct {
 
 func (x *ConfigPush) Reset() {
 	*x = ConfigPush{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[14]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1662,7 +1916,7 @@ func (x *ConfigPush) String() string {
 func (*ConfigPush) ProtoMessage() {}
 
 func (x *ConfigPush) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[14]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1675,7 +1929,7 @@ func (x *ConfigPush) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigPush.ProtoReflect.Descriptor instead.
 func (*ConfigPush) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{14}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ConfigPush) GetRevision() int64 {
@@ -1711,7 +1965,7 @@ type ConfigAck struct {
 
 func (x *ConfigAck) Reset() {
 	*x = ConfigAck{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[15]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1723,7 +1977,7 @@ func (x *ConfigAck) String() string {
 func (*ConfigAck) ProtoMessage() {}
 
 func (x *ConfigAck) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[15]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1736,7 +1990,7 @@ func (x *ConfigAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigAck.ProtoReflect.Descriptor instead.
 func (*ConfigAck) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{15}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ConfigAck) GetRevision() int64 {
@@ -1772,7 +2026,7 @@ type Command struct {
 
 func (x *Command) Reset() {
 	*x = Command{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[16]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +2038,7 @@ func (x *Command) String() string {
 func (*Command) ProtoMessage() {}
 
 func (x *Command) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[16]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +2051,7 @@ func (x *Command) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Command.ProtoReflect.Descriptor instead.
 func (*Command) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{16}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Command) GetCommandId() string {
@@ -1832,7 +2086,7 @@ type CommandResult struct {
 
 func (x *CommandResult) Reset() {
 	*x = CommandResult{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[17]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1844,7 +2098,7 @@ func (x *CommandResult) String() string {
 func (*CommandResult) ProtoMessage() {}
 
 func (x *CommandResult) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[17]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1857,7 +2111,7 @@ func (x *CommandResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandResult.ProtoReflect.Descriptor instead.
 func (*CommandResult) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{17}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CommandResult) GetCommandId() string {
@@ -1901,7 +2155,7 @@ type LinkRef struct {
 
 func (x *LinkRef) Reset() {
 	*x = LinkRef{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[18]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1913,7 +2167,7 @@ func (x *LinkRef) String() string {
 func (*LinkRef) ProtoMessage() {}
 
 func (x *LinkRef) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[18]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1926,7 +2180,7 @@ func (x *LinkRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkRef.ProtoReflect.Descriptor instead.
 func (*LinkRef) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{18}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *LinkRef) GetKind() LinkKind {
@@ -1971,7 +2225,7 @@ type PskOffer struct {
 
 func (x *PskOffer) Reset() {
 	*x = PskOffer{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[19]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1983,7 +2237,7 @@ func (x *PskOffer) String() string {
 func (*PskOffer) ProtoMessage() {}
 
 func (x *PskOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[19]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1996,7 +2250,7 @@ func (x *PskOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PskOffer.ProtoReflect.Descriptor instead.
 func (*PskOffer) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{19}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PskOffer) GetLink() *LinkRef {
@@ -2033,7 +2287,7 @@ type PskAnswer struct {
 
 func (x *PskAnswer) Reset() {
 	*x = PskAnswer{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[20]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2045,7 +2299,7 @@ func (x *PskAnswer) String() string {
 func (*PskAnswer) ProtoMessage() {}
 
 func (x *PskAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[20]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2058,7 +2312,7 @@ func (x *PskAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PskAnswer.ProtoReflect.Descriptor instead.
 func (*PskAnswer) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{20}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PskAnswer) GetLink() *LinkRef {
@@ -2104,7 +2358,7 @@ type PskConfirm struct {
 
 func (x *PskConfirm) Reset() {
 	*x = PskConfirm{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[21]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2116,7 +2370,7 @@ func (x *PskConfirm) String() string {
 func (*PskConfirm) ProtoMessage() {}
 
 func (x *PskConfirm) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[21]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2129,7 +2383,7 @@ func (x *PskConfirm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PskConfirm.ProtoReflect.Descriptor instead.
 func (*PskConfirm) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{21}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PskConfirm) GetLink() *LinkRef {
@@ -2168,7 +2422,7 @@ type PskReject struct {
 
 func (x *PskReject) Reset() {
 	*x = PskReject{}
-	mi := &file_telaron_control_v1_control_proto_msgTypes[22]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2180,7 +2434,7 @@ func (x *PskReject) String() string {
 func (*PskReject) ProtoMessage() {}
 
 func (x *PskReject) ProtoReflect() protoreflect.Message {
-	mi := &file_telaron_control_v1_control_proto_msgTypes[22]
+	mi := &file_telaron_control_v1_control_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2193,7 +2447,7 @@ func (x *PskReject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PskReject.ProtoReflect.Descriptor instead.
 func (*PskReject) Descriptor() ([]byte, []int) {
-	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{22}
+	return file_telaron_control_v1_control_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PskReject) GetLink() *LinkRef {
@@ -2214,7 +2468,31 @@ var File_telaron_control_v1_control_proto protoreflect.FileDescriptor
 
 const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"\n" +
-	" telaron/control/v1/control.proto\x12\x12telaron.control.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"A\n" +
+	" telaron/control/v1/control.proto\x12\x12telaron.control.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb9\x01\n" +
+	"\x14ReportTrafficRequest\x12\x1d\n" +
+	"\n" +
+	"gateway_id\x18\x01 \x01(\tR\tgatewayId\x12\x1b\n" +
+	"\thour_unix\x18\x02 \x01(\x03R\bhourUnix\x12\x15\n" +
+	"\x06run_id\x18\x03 \x01(\tR\x05runId\x12\x1a\n" +
+	"\bcomplete\x18\x04 \x01(\bR\bcomplete\x122\n" +
+	"\x04rows\x18\x05 \x03(\v2\x1e.telaron.control.v1.TrafficRowR\x04rows\"\xa7\x02\n" +
+	"\n" +
+	"TrafficRow\x12\x1b\n" +
+	"\tclient_ip\x18\x01 \x01(\aR\bclientIp\x12\x1b\n" +
+	"\tserver_ip\x18\x02 \x01(\aR\bserverIp\x12\x1a\n" +
+	"\bprotocol\x18\x03 \x01(\rR\bprotocol\x12\x1f\n" +
+	"\vserver_port\x18\x04 \x01(\rR\n" +
+	"serverPort\x12\x12\n" +
+	"\x04rule\x18\x05 \x01(\rR\x04rule\x12\x18\n" +
+	"\aallowed\x18\x06 \x01(\bR\aallowed\x12 \n" +
+	"\vconnections\x18\a \x01(\x04R\vconnections\x12\x1d\n" +
+	"\n" +
+	"bytes_sent\x18\b \x01(\x04R\tbytesSent\x12\x1d\n" +
+	"\n" +
+	"bytes_back\x18\t \x01(\x04R\tbytesBack\x12\x14\n" +
+	"\x05other\x18\n" +
+	" \x01(\bR\x05other\"\x17\n" +
+	"\x15ReportTrafficResponse\"A\n" +
 	"\fRenewRequest\x12\x17\n" +
 	"\acsr_pem\x18\x01 \x01(\fR\x06csrPem\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\"\xae\x01\n" +
@@ -2394,11 +2672,12 @@ const file_telaron_control_v1_control_proto_rawDesc = "" +
 	"\bLinkKind\x12\x19\n" +
 	"\x15LINK_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10LINK_KIND_FABRIC\x10\x01\x12\x12\n" +
-	"\x0eLINK_KIND_MESH\x10\x022\x8d\x02\n" +
+	"\x0eLINK_KIND_MESH\x10\x022\xf3\x02\n" +
 	"\x0eControlService\x12U\n" +
 	"\bRegister\x12#.telaron.control.v1.RegisterRequest\x1a$.telaron.control.v1.RegisterResponse\x12V\n" +
 	"\aConnect\x12\".telaron.control.v1.ConnectRequest\x1a#.telaron.control.v1.ConnectResponse(\x010\x01\x12L\n" +
-	"\x05Renew\x12 .telaron.control.v1.RenewRequest\x1a!.telaron.control.v1.RenewResponseB\xda\x01\n" +
+	"\x05Renew\x12 .telaron.control.v1.RenewRequest\x1a!.telaron.control.v1.RenewResponse\x12d\n" +
+	"\rReportTraffic\x12(.telaron.control.v1.ReportTrafficRequest\x1a).telaron.control.v1.ReportTrafficResponseB\xda\x01\n" +
 	"\x16com.telaron.control.v1B\fControlProtoP\x01ZHgithub.com/telaron-labs/fabric-proto/gen/go/telaron/control/v1;controlv1\xa2\x02\x03TCX\xaa\x02\x12Telaron.Control.V1\xca\x02\x12Telaron\\Control\\V1\xe2\x02\x1eTelaron\\Control\\V1\\GPBMetadata\xea\x02\x14Telaron::Control::V1b\x06proto3"
 
 var (
@@ -2414,7 +2693,7 @@ func file_telaron_control_v1_control_proto_rawDescGZIP() []byte {
 }
 
 var file_telaron_control_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_telaron_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_telaron_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_telaron_control_v1_control_proto_goTypes = []any{
 	(AddressScope)(0),             // 0: telaron.control.v1.AddressScope
 	(HealthStatus)(0),             // 1: telaron.control.v1.HealthStatus
@@ -2424,85 +2703,91 @@ var file_telaron_control_v1_control_proto_goTypes = []any{
 	(AckStatus)(0),                // 5: telaron.control.v1.AckStatus
 	(CommandType)(0),              // 6: telaron.control.v1.CommandType
 	(LinkKind)(0),                 // 7: telaron.control.v1.LinkKind
-	(*RenewRequest)(nil),          // 8: telaron.control.v1.RenewRequest
-	(*RenewResponse)(nil),         // 9: telaron.control.v1.RenewResponse
-	(*RegisterRequest)(nil),       // 10: telaron.control.v1.RegisterRequest
-	(*InstanceIdentity)(nil),      // 11: telaron.control.v1.InstanceIdentity
-	(*RegisterResponse)(nil),      // 12: telaron.control.v1.RegisterResponse
-	(*ConnectRequest)(nil),        // 13: telaron.control.v1.ConnectRequest
-	(*ConnectResponse)(nil),       // 14: telaron.control.v1.ConnectResponse
-	(*Hello)(nil),                 // 15: telaron.control.v1.Hello
-	(*WireGuardIdentity)(nil),     // 16: telaron.control.v1.WireGuardIdentity
-	(*ObservedAddress)(nil),       // 17: telaron.control.v1.ObservedAddress
-	(*HelloAck)(nil),              // 18: telaron.control.v1.HelloAck
-	(*Heartbeat)(nil),             // 19: telaron.control.v1.Heartbeat
-	(*RoutingHealth)(nil),         // 20: telaron.control.v1.RoutingHealth
-	(*RoutingPeer)(nil),           // 21: telaron.control.v1.RoutingPeer
-	(*ConfigPush)(nil),            // 22: telaron.control.v1.ConfigPush
-	(*ConfigAck)(nil),             // 23: telaron.control.v1.ConfigAck
-	(*Command)(nil),               // 24: telaron.control.v1.Command
-	(*CommandResult)(nil),         // 25: telaron.control.v1.CommandResult
-	(*LinkRef)(nil),               // 26: telaron.control.v1.LinkRef
-	(*PskOffer)(nil),              // 27: telaron.control.v1.PskOffer
-	(*PskAnswer)(nil),             // 28: telaron.control.v1.PskAnswer
-	(*PskConfirm)(nil),            // 29: telaron.control.v1.PskConfirm
-	(*PskReject)(nil),             // 30: telaron.control.v1.PskReject
-	nil,                           // 31: telaron.control.v1.RegisterRequest.LabelsEntry
-	nil,                           // 32: telaron.control.v1.Command.ParamsEntry
-	(*timestamppb.Timestamp)(nil), // 33: google.protobuf.Timestamp
+	(*ReportTrafficRequest)(nil),  // 8: telaron.control.v1.ReportTrafficRequest
+	(*TrafficRow)(nil),            // 9: telaron.control.v1.TrafficRow
+	(*ReportTrafficResponse)(nil), // 10: telaron.control.v1.ReportTrafficResponse
+	(*RenewRequest)(nil),          // 11: telaron.control.v1.RenewRequest
+	(*RenewResponse)(nil),         // 12: telaron.control.v1.RenewResponse
+	(*RegisterRequest)(nil),       // 13: telaron.control.v1.RegisterRequest
+	(*InstanceIdentity)(nil),      // 14: telaron.control.v1.InstanceIdentity
+	(*RegisterResponse)(nil),      // 15: telaron.control.v1.RegisterResponse
+	(*ConnectRequest)(nil),        // 16: telaron.control.v1.ConnectRequest
+	(*ConnectResponse)(nil),       // 17: telaron.control.v1.ConnectResponse
+	(*Hello)(nil),                 // 18: telaron.control.v1.Hello
+	(*WireGuardIdentity)(nil),     // 19: telaron.control.v1.WireGuardIdentity
+	(*ObservedAddress)(nil),       // 20: telaron.control.v1.ObservedAddress
+	(*HelloAck)(nil),              // 21: telaron.control.v1.HelloAck
+	(*Heartbeat)(nil),             // 22: telaron.control.v1.Heartbeat
+	(*RoutingHealth)(nil),         // 23: telaron.control.v1.RoutingHealth
+	(*RoutingPeer)(nil),           // 24: telaron.control.v1.RoutingPeer
+	(*ConfigPush)(nil),            // 25: telaron.control.v1.ConfigPush
+	(*ConfigAck)(nil),             // 26: telaron.control.v1.ConfigAck
+	(*Command)(nil),               // 27: telaron.control.v1.Command
+	(*CommandResult)(nil),         // 28: telaron.control.v1.CommandResult
+	(*LinkRef)(nil),               // 29: telaron.control.v1.LinkRef
+	(*PskOffer)(nil),              // 30: telaron.control.v1.PskOffer
+	(*PskAnswer)(nil),             // 31: telaron.control.v1.PskAnswer
+	(*PskConfirm)(nil),            // 32: telaron.control.v1.PskConfirm
+	(*PskReject)(nil),             // 33: telaron.control.v1.PskReject
+	nil,                           // 34: telaron.control.v1.RegisterRequest.LabelsEntry
+	nil,                           // 35: telaron.control.v1.Command.ParamsEntry
+	(*timestamppb.Timestamp)(nil), // 36: google.protobuf.Timestamp
 }
 var file_telaron_control_v1_control_proto_depIdxs = []int32{
-	33, // 0: telaron.control.v1.RenewResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
-	31, // 1: telaron.control.v1.RegisterRequest.labels:type_name -> telaron.control.v1.RegisterRequest.LabelsEntry
-	11, // 2: telaron.control.v1.RegisterRequest.instance_identity:type_name -> telaron.control.v1.InstanceIdentity
-	33, // 3: telaron.control.v1.RegisterResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
-	15, // 4: telaron.control.v1.ConnectRequest.hello:type_name -> telaron.control.v1.Hello
-	19, // 5: telaron.control.v1.ConnectRequest.heartbeat:type_name -> telaron.control.v1.Heartbeat
-	23, // 6: telaron.control.v1.ConnectRequest.config_ack:type_name -> telaron.control.v1.ConfigAck
-	25, // 7: telaron.control.v1.ConnectRequest.command_result:type_name -> telaron.control.v1.CommandResult
-	27, // 8: telaron.control.v1.ConnectRequest.psk_offer:type_name -> telaron.control.v1.PskOffer
-	28, // 9: telaron.control.v1.ConnectRequest.psk_answer:type_name -> telaron.control.v1.PskAnswer
-	29, // 10: telaron.control.v1.ConnectRequest.psk_confirm:type_name -> telaron.control.v1.PskConfirm
-	30, // 11: telaron.control.v1.ConnectRequest.psk_reject:type_name -> telaron.control.v1.PskReject
-	18, // 12: telaron.control.v1.ConnectResponse.hello_ack:type_name -> telaron.control.v1.HelloAck
-	22, // 13: telaron.control.v1.ConnectResponse.config_push:type_name -> telaron.control.v1.ConfigPush
-	24, // 14: telaron.control.v1.ConnectResponse.command:type_name -> telaron.control.v1.Command
-	27, // 15: telaron.control.v1.ConnectResponse.psk_offer:type_name -> telaron.control.v1.PskOffer
-	28, // 16: telaron.control.v1.ConnectResponse.psk_answer:type_name -> telaron.control.v1.PskAnswer
-	29, // 17: telaron.control.v1.ConnectResponse.psk_confirm:type_name -> telaron.control.v1.PskConfirm
-	30, // 18: telaron.control.v1.ConnectResponse.psk_reject:type_name -> telaron.control.v1.PskReject
-	16, // 19: telaron.control.v1.Hello.fabric:type_name -> telaron.control.v1.WireGuardIdentity
-	16, // 20: telaron.control.v1.Hello.mesh:type_name -> telaron.control.v1.WireGuardIdentity
-	17, // 21: telaron.control.v1.Hello.addresses:type_name -> telaron.control.v1.ObservedAddress
-	0,  // 22: telaron.control.v1.ObservedAddress.scope:type_name -> telaron.control.v1.AddressScope
-	33, // 23: telaron.control.v1.Heartbeat.sent_at:type_name -> google.protobuf.Timestamp
-	1,  // 24: telaron.control.v1.Heartbeat.health:type_name -> telaron.control.v1.HealthStatus
-	20, // 25: telaron.control.v1.Heartbeat.routing:type_name -> telaron.control.v1.RoutingHealth
-	2,  // 26: telaron.control.v1.RoutingHealth.daemon:type_name -> telaron.control.v1.RoutingDaemonState
-	21, // 27: telaron.control.v1.RoutingHealth.peers:type_name -> telaron.control.v1.RoutingPeer
-	3,  // 28: telaron.control.v1.RoutingPeer.bgp_state:type_name -> telaron.control.v1.BgpPeerState
-	4,  // 29: telaron.control.v1.RoutingPeer.bfd_state:type_name -> telaron.control.v1.BfdPeerState
-	33, // 30: telaron.control.v1.RoutingPeer.since:type_name -> google.protobuf.Timestamp
-	5,  // 31: telaron.control.v1.ConfigAck.status:type_name -> telaron.control.v1.AckStatus
-	6,  // 32: telaron.control.v1.Command.type:type_name -> telaron.control.v1.CommandType
-	32, // 33: telaron.control.v1.Command.params:type_name -> telaron.control.v1.Command.ParamsEntry
-	5,  // 34: telaron.control.v1.CommandResult.status:type_name -> telaron.control.v1.AckStatus
-	7,  // 35: telaron.control.v1.LinkRef.kind:type_name -> telaron.control.v1.LinkKind
-	26, // 36: telaron.control.v1.PskOffer.link:type_name -> telaron.control.v1.LinkRef
-	26, // 37: telaron.control.v1.PskAnswer.link:type_name -> telaron.control.v1.LinkRef
-	26, // 38: telaron.control.v1.PskConfirm.link:type_name -> telaron.control.v1.LinkRef
-	26, // 39: telaron.control.v1.PskReject.link:type_name -> telaron.control.v1.LinkRef
-	10, // 40: telaron.control.v1.ControlService.Register:input_type -> telaron.control.v1.RegisterRequest
-	13, // 41: telaron.control.v1.ControlService.Connect:input_type -> telaron.control.v1.ConnectRequest
-	8,  // 42: telaron.control.v1.ControlService.Renew:input_type -> telaron.control.v1.RenewRequest
-	12, // 43: telaron.control.v1.ControlService.Register:output_type -> telaron.control.v1.RegisterResponse
-	14, // 44: telaron.control.v1.ControlService.Connect:output_type -> telaron.control.v1.ConnectResponse
-	9,  // 45: telaron.control.v1.ControlService.Renew:output_type -> telaron.control.v1.RenewResponse
-	43, // [43:46] is the sub-list for method output_type
-	40, // [40:43] is the sub-list for method input_type
-	40, // [40:40] is the sub-list for extension type_name
-	40, // [40:40] is the sub-list for extension extendee
-	0,  // [0:40] is the sub-list for field type_name
+	9,  // 0: telaron.control.v1.ReportTrafficRequest.rows:type_name -> telaron.control.v1.TrafficRow
+	36, // 1: telaron.control.v1.RenewResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
+	34, // 2: telaron.control.v1.RegisterRequest.labels:type_name -> telaron.control.v1.RegisterRequest.LabelsEntry
+	14, // 3: telaron.control.v1.RegisterRequest.instance_identity:type_name -> telaron.control.v1.InstanceIdentity
+	36, // 4: telaron.control.v1.RegisterResponse.certificate_expires_at:type_name -> google.protobuf.Timestamp
+	18, // 5: telaron.control.v1.ConnectRequest.hello:type_name -> telaron.control.v1.Hello
+	22, // 6: telaron.control.v1.ConnectRequest.heartbeat:type_name -> telaron.control.v1.Heartbeat
+	26, // 7: telaron.control.v1.ConnectRequest.config_ack:type_name -> telaron.control.v1.ConfigAck
+	28, // 8: telaron.control.v1.ConnectRequest.command_result:type_name -> telaron.control.v1.CommandResult
+	30, // 9: telaron.control.v1.ConnectRequest.psk_offer:type_name -> telaron.control.v1.PskOffer
+	31, // 10: telaron.control.v1.ConnectRequest.psk_answer:type_name -> telaron.control.v1.PskAnswer
+	32, // 11: telaron.control.v1.ConnectRequest.psk_confirm:type_name -> telaron.control.v1.PskConfirm
+	33, // 12: telaron.control.v1.ConnectRequest.psk_reject:type_name -> telaron.control.v1.PskReject
+	21, // 13: telaron.control.v1.ConnectResponse.hello_ack:type_name -> telaron.control.v1.HelloAck
+	25, // 14: telaron.control.v1.ConnectResponse.config_push:type_name -> telaron.control.v1.ConfigPush
+	27, // 15: telaron.control.v1.ConnectResponse.command:type_name -> telaron.control.v1.Command
+	30, // 16: telaron.control.v1.ConnectResponse.psk_offer:type_name -> telaron.control.v1.PskOffer
+	31, // 17: telaron.control.v1.ConnectResponse.psk_answer:type_name -> telaron.control.v1.PskAnswer
+	32, // 18: telaron.control.v1.ConnectResponse.psk_confirm:type_name -> telaron.control.v1.PskConfirm
+	33, // 19: telaron.control.v1.ConnectResponse.psk_reject:type_name -> telaron.control.v1.PskReject
+	19, // 20: telaron.control.v1.Hello.fabric:type_name -> telaron.control.v1.WireGuardIdentity
+	19, // 21: telaron.control.v1.Hello.mesh:type_name -> telaron.control.v1.WireGuardIdentity
+	20, // 22: telaron.control.v1.Hello.addresses:type_name -> telaron.control.v1.ObservedAddress
+	0,  // 23: telaron.control.v1.ObservedAddress.scope:type_name -> telaron.control.v1.AddressScope
+	36, // 24: telaron.control.v1.Heartbeat.sent_at:type_name -> google.protobuf.Timestamp
+	1,  // 25: telaron.control.v1.Heartbeat.health:type_name -> telaron.control.v1.HealthStatus
+	23, // 26: telaron.control.v1.Heartbeat.routing:type_name -> telaron.control.v1.RoutingHealth
+	2,  // 27: telaron.control.v1.RoutingHealth.daemon:type_name -> telaron.control.v1.RoutingDaemonState
+	24, // 28: telaron.control.v1.RoutingHealth.peers:type_name -> telaron.control.v1.RoutingPeer
+	3,  // 29: telaron.control.v1.RoutingPeer.bgp_state:type_name -> telaron.control.v1.BgpPeerState
+	4,  // 30: telaron.control.v1.RoutingPeer.bfd_state:type_name -> telaron.control.v1.BfdPeerState
+	36, // 31: telaron.control.v1.RoutingPeer.since:type_name -> google.protobuf.Timestamp
+	5,  // 32: telaron.control.v1.ConfigAck.status:type_name -> telaron.control.v1.AckStatus
+	6,  // 33: telaron.control.v1.Command.type:type_name -> telaron.control.v1.CommandType
+	35, // 34: telaron.control.v1.Command.params:type_name -> telaron.control.v1.Command.ParamsEntry
+	5,  // 35: telaron.control.v1.CommandResult.status:type_name -> telaron.control.v1.AckStatus
+	7,  // 36: telaron.control.v1.LinkRef.kind:type_name -> telaron.control.v1.LinkKind
+	29, // 37: telaron.control.v1.PskOffer.link:type_name -> telaron.control.v1.LinkRef
+	29, // 38: telaron.control.v1.PskAnswer.link:type_name -> telaron.control.v1.LinkRef
+	29, // 39: telaron.control.v1.PskConfirm.link:type_name -> telaron.control.v1.LinkRef
+	29, // 40: telaron.control.v1.PskReject.link:type_name -> telaron.control.v1.LinkRef
+	13, // 41: telaron.control.v1.ControlService.Register:input_type -> telaron.control.v1.RegisterRequest
+	16, // 42: telaron.control.v1.ControlService.Connect:input_type -> telaron.control.v1.ConnectRequest
+	11, // 43: telaron.control.v1.ControlService.Renew:input_type -> telaron.control.v1.RenewRequest
+	8,  // 44: telaron.control.v1.ControlService.ReportTraffic:input_type -> telaron.control.v1.ReportTrafficRequest
+	15, // 45: telaron.control.v1.ControlService.Register:output_type -> telaron.control.v1.RegisterResponse
+	17, // 46: telaron.control.v1.ControlService.Connect:output_type -> telaron.control.v1.ConnectResponse
+	12, // 47: telaron.control.v1.ControlService.Renew:output_type -> telaron.control.v1.RenewResponse
+	10, // 48: telaron.control.v1.ControlService.ReportTraffic:output_type -> telaron.control.v1.ReportTrafficResponse
+	45, // [45:49] is the sub-list for method output_type
+	41, // [41:45] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_telaron_control_v1_control_proto_init() }
@@ -2510,7 +2795,7 @@ func file_telaron_control_v1_control_proto_init() {
 	if File_telaron_control_v1_control_proto != nil {
 		return
 	}
-	file_telaron_control_v1_control_proto_msgTypes[5].OneofWrappers = []any{
+	file_telaron_control_v1_control_proto_msgTypes[8].OneofWrappers = []any{
 		(*ConnectRequest_Hello)(nil),
 		(*ConnectRequest_Heartbeat)(nil),
 		(*ConnectRequest_ConfigAck)(nil),
@@ -2520,7 +2805,7 @@ func file_telaron_control_v1_control_proto_init() {
 		(*ConnectRequest_PskConfirm)(nil),
 		(*ConnectRequest_PskReject)(nil),
 	}
-	file_telaron_control_v1_control_proto_msgTypes[6].OneofWrappers = []any{
+	file_telaron_control_v1_control_proto_msgTypes[9].OneofWrappers = []any{
 		(*ConnectResponse_HelloAck)(nil),
 		(*ConnectResponse_ConfigPush)(nil),
 		(*ConnectResponse_Command)(nil),
@@ -2535,7 +2820,7 @@ func file_telaron_control_v1_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_telaron_control_v1_control_proto_rawDesc), len(file_telaron_control_v1_control_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   25,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
